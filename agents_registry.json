@@ -1,0 +1,13 @@
+{
+  "capabilities": {
+    "paper-search": "http://127.0.0.1:8000",
+    "citation-lookup": "http://127.0.0.1:8000",
+    "topic-research": "http://127.0.0.1:8000",
+    "code-generation": "http://127.0.0.1:8002",
+    "code-debugging": "http://127.0.0.1:8002",
+    "code-review": "http://127.0.0.1:8002",
+    "code-explanation": "http://127.0.0.1:8002",
+    "algorithm-analysis": "http://127.0.0.1:8002"
+  },
+  "default_agent": "http://127.0.0.1:8000"
+}

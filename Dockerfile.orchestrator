@@ -1,0 +1,19 @@
+FROM python:3.13-slim
+
+WORKDIR /app
+
+# Install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy source code and config
+COPY orchestrator/ ./orchestrator/
+COPY agents_registry.json .
+COPY test_orchestrator.py .
+COPY README.md .
+
+# Expose port 8001 for Orchestrator FastAPI server
+EXPOSE 8001
+
+# Start Uvicorn ASGI server for orchestrator on port 8001
+CMD ["uvicorn", "orchestrator.main:app", "--host", "0.0.0.0", "--port", "8001"]

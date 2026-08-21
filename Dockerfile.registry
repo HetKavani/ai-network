@@ -1,0 +1,17 @@
+FROM python:3.13-slim
+
+WORKDIR /app
+
+# Install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt asyncpg psycopg2-binary aiosqlite
+
+# Copy source code
+COPY registry_service/ ./registry_service/
+COPY README.md .
+
+# Expose port 8003 for Registry Service
+EXPOSE 8003
+
+# Start Registry ASGI server on port 8003
+CMD ["uvicorn", "registry_service.main:app", "--host", "0.0.0.0", "--port", "8003"]

@@ -1,0 +1,108 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: agent_registry_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: registry_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d registry_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  registry:
+    build:
+      context: .
+      dockerfile: Dockerfile.registry
+    container_name: agent_registry_service
+    ports:
+      - "8003:8003"
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/registry_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  paper-search-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: paper_search_agent
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - AGENT_URL=http://paper-search-agent:8000
+      - REGISTRY_URL=http://registry:8003
+    depends_on:
+      - registry
+    restart: unless-stopped
+
+  coding-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.coding
+    container_name: coding_specialist_agent
+    ports:
+      - "8002:8002"
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - AGENT_URL=http://coding-agent:8002
+      - REGISTRY_URL=http://registry:8003
+    depends_on:
+      - registry
+    restart: unless-stopped
+
+  weather-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.weather
+    container_name: weather_specialist_agent
+    ports:
+      - "8004:8004"
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - AGENT_URL=http://weather-agent:8004
+      - REGISTRY_URL=http://registry:8003
+    depends_on:
+      - registry
+    restart: unless-stopped
+
+  orchestrator-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.orchestrator
+    container_name: personal_orchestrator_agent
+    ports:
+      - "8001:8001"
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - REGISTRY_URL=http://registry:8003
+    depends_on:
+      - registry
+      - paper-search-agent
+      - coding-agent
+      - weather-agent
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
