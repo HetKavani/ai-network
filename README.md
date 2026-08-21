@@ -1,113 +1,120 @@
-# Dynamic Multi-Agent A2A Network with Self-Registration Registry
+# A2A Agent Network — AI Chat Dashboard & Dynamic Registry
 
-This repository implements a fully dynamic, A2A-protocol-compliant **AI Multi-Agent Network** built in Python with `a2a-sdk` and `FastAPI`.
-
-It features a **Dynamic Agent Registry Service** (Port `8003`) backed by database storage (PostgreSQL / SQLite) and background health monitoring. Specialist agents automatically self-register upon startup. The **Personal Orchestrator** dynamically discovers healthy specialist agents via capability queries (`/discover?capability=...`) without requiring any code modifications when new agents join the network.
+This repository implements a complete **AI Agent Network** with a **Modern ChatGPT/Claude-style Conversational Dashboard**, a **Dynamic Agent Registry Service** (Port `8003`), and multiple self-registering specialist agents (**Paper Search Agent**, **Coding Specialist Agent**, **Weather Specialist Agent**).
 
 ---
 
-## 🏛️ Network Architecture
+## 💻 Modern AI Chat Dashboard (`frontend/`)
+
+The application features a modern conversational UI built with Vite, React, and Lucide Icons. The user interacts with a single unified AI assistant while the underlying **Personal Orchestrator** dynamically discovers and delegates tasks to specialist A2A agents behind the scenes.
 
 ```
-                                  User Request
-                                       │
-                                       ▼
-                         ┌──────────────────────────┐
-                         │  Personal Orchestrator   │
-                         │       (Port 8001)        │
-                         └─────────────┬────────────┘
-                                       │
-                                       ▼ (capability query)
-                         ┌──────────────────────────┐
-                         │  Dynamic Agent Registry  │
-                         │       (Port 8003)        │
-                         │   FastAPI + PostgreSQL   │
-                         │ Periodic Health Worker   │
-                         └─────────────┬────────────┘
-                                       │
-                       Discovers Healthy Agent URL
-                                       │
-         ┌─────────────────────────────┼─────────────────────────────┐
-         │                             │                             │
-         ▼                             ▼                             ▼
-┌───────────────────┐        ┌───────────────────┐        ┌───────────────────┐
-│Paper Search Agent │        │Coding Specialist  │        │Weather Specialist │
-│   (Port 8000)     │        │   Agent (8002)    │        │   Agent (8004)    │
-├───────────────────┤        ├───────────────────┤        ├───────────────────┤
-│Semantic Scholar   │        │Sandboxed Executor │        │Weather Reports &  │
-│arXiv XML API      │        │AST Code Analyzer  │        │Forecast Forecasts │
-│Self-Registers     │        │Self-Registers     │        │Self-Registers     │
-└───────────────────┘        └───────────────────┘        └───────────────────┘
+┌────────────────────────────────────────────────────────────────────────┐
+│ 🧠 Paper Search Agent • citation-lookup • Gemini     [Click for Popover] │
+├────────────────────────────────────────────────────────────────────────┤
+│ Research Paper Results for: transformers                               │
+│                                                                        │
+│ 1. Attention Is All You Need                                           │
+│    Vaswani et al. • 2017 • 120,450 citations • Semantic Scholar        │
+│    > AI Summary: Groundbreaking architecture introducing self-attention│
+│    [Open Paper]                                                        │
+└────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 🔌 Dynamic Registry API Endpoints (Port 8003)
+## 🏛️ System Architecture
 
-| HTTP Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `POST` | `/agents/register` | Zero-config registration (Body: `{"url": "http://agent:port"}`). Fetches `GET /.well-known/agent-card.json`, extracts skills/capabilities, and saves to DB. |
-| `GET` | `/agents` | Lists all registered agents and their current status (`HEALTHY` vs `UNHEALTHY`). |
-| `GET` | `/agents/{id}` | Returns detailed metadata and card for a specific agent. |
-| `GET` | `/discover?capability=<name>` | Returns healthy candidate agent URLs providing the requested capability. |
-| `DELETE` | `/agents/{id}` | Deregisters an agent from the network. |
-| `GET` | `/health` | Registry health status endpoint. |
+```
+                                 User Request
+                                      │
+                                      ▼
+                        ┌──────────────────────────┐
+                        │   AI Chat Dashboard UI   │
+                        │       (Port 5173)        │
+                        └─────────────┬────────────┘
+                                      │
+                        ┌─────────────▼────────────┐
+                        │  Personal Orchestrator   │
+                        │       (Port 8001)        │
+                        └─────────────┬────────────┘
+                                      │
+                                      ▼ (capability query)
+                        ┌──────────────────────────┐
+                        │  Dynamic Agent Registry  │
+                        │       (Port 8003)        │
+                        │   FastAPI + PostgreSQL   │
+                        │ Periodic Health Worker   │
+                        └─────────────┬────────────┘
+                                      │
+                      Discovers Healthy Agent URL
+                                      │
+        ┌─────────────────────────────┼─────────────────────────────┐
+        │                             │                             │
+        ▼                             ▼                             ▼
+┌───────────────────┐       ┌───────────────────┐       ┌───────────────────┐
+│Paper Search Agent │       │Coding Specialist  │       │Weather Specialist │
+│   (Port 8000)     │       │   Agent (8002)    │       │   Agent (8004)    │
+├───────────────────┤       ├───────────────────┤       ├───────────────────┤
+│Semantic Scholar   │       │Sandboxed Executor │       │Weather Reports &  │
+│arXiv XML API      │       │AST Code Analyzer  │       │Forecast Summary   │
+│Self-Registers     │       │Self-Registers     │       │Self-Registers     │
+└───────────────────┘       └───────────────────┘       └───────────────────┘
+```
+
+---
+
+## 🌟 Key Features
+
+1. **ChatGPT/Claude-style Interface**: Clean, full-screen chat experience with multiline input (`Enter` to send, `Shift+Enter` for new line), prompt cards, and auto-scrolling.
+2. **Compact Agent Used Badges**: Every response features a subtle indicator (`🧠 paper-search-agent`, `💻 coding-specialist-agent`, `🌤️ weather-specialist-agent`) with clickable popovers displaying Agent Name, Capability, Model (Gemini), Protocol (A2A), and Base URL.
+3. **Step-by-Step Processing Indicators**: Shows minimal real-time progress during execution (`○ Intent parsing...`, `○ Registry discovery...`, `✓ Agent selected`, `○ A2A execution...`).
+4. **Rich Artifact Rendering**:
+   - **Academic Paper Cards**: Title, Authors, Year, Citations, Data Source, AI abstract summary, and link buttons.
+   - **Source Code Blocks**: Syntax highlighted code snippets with one-click Copy button.
+   - **Expandable Tech Details**: Inspect raw JSON task states and selected agent URLs without cluttering the chat.
+5. **Dynamic Agent Registry & Network View**: Secondary tabs for inspecting active online agents and registering new agents by URL (`POST /agents/register`).
 
 ---
 
 ## 🚀 How to Run
 
-### Option 1: Running Locally with Uvicorn
+### 1. Start Backend Services:
+```bash
+# Terminal 1: Dynamic Agent Registry (Port 8003)
+python -m uvicorn registry_service.main:app --host 127.0.0.1 --port 8003
 
-1. **Set Environment Variables**:
-   Copy `.env.example` to `.env` and insert your Gemini API Key:
-   ```bash
-   GEMINI_API_KEY=your_google_gemini_api_key
-   REGISTRY_URL=http://127.0.0.1:8003
-   ```
+# Terminal 2: Paper Search Agent (Port 8000)
+python -m uvicorn src.main:app --host 127.0.0.1 --port 8000
 
-2. **Start the Dynamic Registry Service**:
-   ```bash
-   python -m uvicorn registry_service.main:app --host 127.0.0.1 --port 8003
-   ```
+# Terminal 3: Coding Specialist Agent (Port 8002)
+python -m uvicorn coding_agent.main:app --host 127.0.0.1 --port 8002
 
-3. **Start Specialist Agents** (they automatically self-register on startup):
-   ```bash
-   python -m uvicorn src.main:app --host 127.0.0.1 --port 8000
-   python -m uvicorn coding_agent.main:app --host 127.0.0.1 --port 8002
-   python -m uvicorn weather_agent.main:app --host 127.0.0.1 --port 8004
-   ```
+# Terminal 4: Weather Specialist Agent (Port 8004)
+python -m uvicorn weather_agent.main:app --host 127.0.0.1 --port 8004
 
-4. **Interact via Personal Orchestrator**:
-   - **CLI Mode**:
-     ```bash
-     python -m orchestrator.main "find recent papers on LLM alignment"
-     python -m orchestrator.main "debug this Python code: def add(a,b): return a-b"
-     python -m orchestrator.main "what is the weather forecast in Tokyo?"
-     ```
+# Terminal 5: Personal Orchestrator Agent (Port 8001)
+python -m uvicorn orchestrator.main:app --host 127.0.0.1 --port 8001
+```
+
+### 2. Launch the AI Chat Dashboard:
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Open [`http://127.0.0.1:5173`](http://127.0.0.1:5173) in your browser.
 
 ---
 
 ### Option 2: Running with Docker Compose
-
-To start PostgreSQL, Registry, Paper Search, Coding, Weather, and Orchestrator services:
-
 ```bash
 docker compose up --build
 ```
-
----
-
-## 🧪 Automated Testing
-
-Run the full dynamic registration and zero-code-change discovery test suite:
-
-```bash
-python test_dynamic_registry.py
-```
-
-Run the end-to-end multi-agent test suite:
-
-```bash
-python test_orchestrator.py
-```
+Exposed ports:
+- Dashboard UI: `http://localhost:3000` or `http://localhost:5173`
+- Orchestrator: `http://localhost:8001`
+- Registry Service: `http://localhost:8003`
+- Paper Search Agent: `http://localhost:8000`
+- Coding Specialist Agent: `http://localhost:8002`
+- Weather Specialist Agent: `http://localhost:8004`
