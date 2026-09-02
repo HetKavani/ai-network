@@ -1,12 +1,13 @@
 """
 Main entrypoint for the Personal Orchestrator Agent.
-Provides both a FastAPI server endpoint (POST /ask) and a CLI interface mode.
+Provides FastAPI server endpoint (POST /ask) with Vector Memory & Semantic Context support,
+intelligent routing (direct conversational reasoning vs. specialist agent delegation), and a CLI interface mode.
 """
 
 import sys
 import asyncio
 import logging
-from typing import Optional
+from typing import Optional, List, Dict, Any
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -20,6 +21,9 @@ from orchestrator.intent_parser import parse_intent, ParsedIntent
 from orchestrator.registry import get_agent_url_for_capability
 from orchestrator.a2a_client import delegate_task_to_agent
 from orchestrator.formatter import format_orchestration_response
+from orchestrator.conversational_engine import generate_conversational_response
+from orchestrator.vector_memory import global_vector_memory
+from orchestrator.context_manager import extract_context
 
 # Load environment variables
 load_dotenv()
@@ -34,8 +38,8 @@ logger = logging.getLogger("orchestrator.main")
 # FastAPI App
 app = FastAPI(
     title="Personal Orchestrator Agent",
-    description="A2A Client Orchestrator for natural language intent parsing, agent discovery, and task delegation.",
-    version="1.0.0"
+    description="A2A Client Orchestrator with Vector Memory, intelligent routing, and multi-turn task delegation.",
+    version="1.3.0"
 )
 
 app.add_middleware(
@@ -49,6 +53,11 @@ app.add_middleware(
 
 class AskRequest(BaseModel):
     query: str = Field(..., description="Natural language request or question from user")
+    history: Optional[List[Dict[str, Any]]] = Field(
+        default=None, 
+        description="Previous conversation turns [{'role': 'user'|'assistant', 'content': '...'}]"
+    )
+    session_id: Optional[str] = Field(default=None, description="Optional conversation session ID")
 
 
 class AskResponse(BaseModel):
@@ -59,32 +68,75 @@ class AskResponse(BaseModel):
     state_transitions: list
     formatted_answer: str
     raw_artifact: dict
+    session_id: Optional[str] = None
 
 
-async def process_orchestration_request(query: str) -> dict:
+async def process_orchestration_request(
+    query: str, 
+    history: Optional[List[Dict[str, Any]]] = None,
+    session_id: Optional[str] = None
+) -> dict:
     """
-    Core pipeline:
-    1. Parse natural-language intent (topic, mode, limit, capability).
-    2. Discover specialist agent URL from registry based on capability.
-    3. Delegate task via A2A client protocol (resolve card, send message, stream task).
-    4. Format raw JSON artifact response into clean user answer.
+    Intelligent Vector-Memory Orchestration Pipeline:
+    1. Ingest history and current user query into Vector Memory.
+    2. Extract context and parse natural-language intent with vector memory briefing.
+    3. If intent is 'general-chat' (identity, greetings, general Q&A, chit-chat, explanations):
+       -> Handle directly with Orchestrator LLM reasoning engine & Vector Memory!
+    4. If intent is a specialist task (papers, coding, weather):
+       -> Discover healthy specialist agent URL from Registry.
+       -> Delegate task via A2A client protocol with vector & multi-turn context.
+       -> Format specialist artifact into user answer.
+    5. Ingest generated assistant response into Vector Memory for future turns.
     """
-    logger.info(f"Received Orchestration Query: '{query}'")
+    sid = session_id or "default-session"
+    history_len = len(history) if history else 0
+    logger.info(f"Received Orchestration Query: '{query}' (Context turns: {history_len}, Session: {sid})")
 
-    # Step 1: Parse Intent
-    intent: ParsedIntent = await parse_intent(query)
-    logger.info(f"Parsed Intent -> Topic: '{intent.topic}', Mode: '{intent.mode}', Limit: {intent.limit}, Capability: '{intent.capability}'")
+    # Step 1: Ingest into Vector Memory Store
+    if history:
+        global_vector_memory.ingest_history_if_needed(sid, history)
+    global_vector_memory.add_memory(sid, "user", query)
 
-    # Step 2: Agent Discovery via Registry
+    # Step 2: Parse Intent with Vector Memory Context
+    intent: ParsedIntent = await parse_intent(query, conversation_history=history, session_id=sid)
+    logger.info(f"Parsed Intent -> Topic: '{intent.topic[:100]}', Mode: '{intent.mode}', Limit: {intent.limit}, Capability: '{intent.capability}'")
+
+    # Step 3: Handle General Conversational Queries Directly
+    if intent.capability == "general-chat" or (intent.mode == "chat" and "paper" not in intent.capability and "code" not in intent.capability and "weather" not in intent.capability):
+        logger.info("Executing direct Orchestrator conversational reasoning with Vector Memory...")
+        formatted_answer = await generate_conversational_response(query, history=history, session_id=sid)
+        
+        # Save assistant answer to Vector Memory
+        global_vector_memory.add_memory(sid, "assistant", formatted_answer)
+
+        return {
+            "user_query": query,
+            "parsed_intent": intent.model_dump(),
+            "selected_agent_url": "http://127.0.0.1:8001",
+            "task_state": "TASK_STATE_COMPLETED",
+            "state_transitions": ["TASK_STATE_WORKING", "TASK_STATE_COMPLETED"],
+            "formatted_answer": formatted_answer,
+            "raw_artifact": {"type": "conversational", "reply": formatted_answer},
+            "session_id": sid
+        }
+
+    # Step 4: Specialist Agent Discovery via Registry
     agent_url = get_agent_url_for_capability(intent.capability)
-    logger.info(f"Selected Specialist Agent URL: {agent_url}")
+    logger.info(f"Selected Specialist Agent URL: {agent_url} for capability '{intent.capability}'")
 
-    # Step 3: Delegate Task via A2A Client Protocol
-    final_state, state_transitions, artifact_data = await delegate_task_to_agent(agent_url, intent)
+    # Step 5: Delegate Task via A2A Client Protocol with Vector Memory Context
+    final_state, state_transitions, artifact_data = await delegate_task_to_agent(
+        agent_url, 
+        intent,
+        conversation_history=history
+    )
     logger.info(f"Delegation completed with state '{final_state}'. Transitions: {state_transitions}")
 
-    # Step 4: Format Response
+    # Step 6: Format Response
     formatted_answer = format_orchestration_response(query, intent, artifact_data)
+
+    # Save specialist answer to Vector Memory
+    global_vector_memory.add_memory(sid, "assistant", formatted_answer, metadata={"agent_url": agent_url, "capability": intent.capability})
 
     return {
         "user_query": query,
@@ -93,26 +145,31 @@ async def process_orchestration_request(query: str) -> dict:
         "task_state": final_state,
         "state_transitions": state_transitions,
         "formatted_answer": formatted_answer,
-        "raw_artifact": artifact_data
+        "raw_artifact": artifact_data,
+        "session_id": sid
     }
 
 
 @app.post("/ask", response_model=AskResponse, tags=["Orchestration"])
 async def ask_orchestrator(request: AskRequest):
     """
-    FastAPI endpoint for receiving user requests.
+    FastAPI endpoint for receiving user requests with full Vector Memory & multi-turn conversational history.
     """
     if not request.query or len(request.query.strip()) == 0:
         raise HTTPException(status_code=400, detail="Query string cannot be empty.")
 
-    result = await process_orchestration_request(request.query)
+    result = await process_orchestration_request(
+        query=request.query, 
+        history=request.history,
+        session_id=request.session_id
+    )
     return result
 
 
 @app.get("/health", tags=["Health"])
 async def health_check():
     """Health check endpoint."""
-    return {"status": "ok", "agent": "personal-orchestrator-agent", "version": "1.0.0"}
+    return {"status": "ok", "agent": "personal-orchestrator-agent", "version": "1.3.0", "memory_engine": "vector_memory"}
 
 
 def run_cli():

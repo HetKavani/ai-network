@@ -57,13 +57,20 @@ def build_weather_agent_card(host_url: str = "http://localhost:8004") -> AgentCa
 
 def extract_location(user_prompt: str) -> str:
     """Extracts city/location name from prompt."""
-    prompt_lower = user_prompt.lower()
+    prompt_clean = re.sub(r'[^\w\s]', '', user_prompt)
+    prompt_lower = prompt_clean.lower()
     match = re.search(r'\b(?:in|at|for)\s+([a-zA-Z\s]+)', prompt_lower)
     if match:
         loc = match.group(1).strip()
-        loc = re.sub(r'\b(forecast|weather|today|now)\b', '', loc).strip()
+        loc = re.sub(r'\b(forecast|weather|today|now|tomorrow|tonight|temperature|celsius|fahrenheit|whats|what|is|the|like|in|at|for)\b', '', loc).strip()
         if loc:
             return loc.title()
+
+    # Fallback: clean all weather/stop words from the prompt
+    cleaned = re.sub(r'\b(forecast|weather|today|now|tomorrow|tonight|temperature|celsius|fahrenheit|whats|what|is|the|like|in|at|for|please|tell|me|about|how)\b', '', prompt_lower).strip()
+    if cleaned:
+        return cleaned.title()
+
     return "San Francisco"
 
 

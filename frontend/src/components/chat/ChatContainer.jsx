@@ -1,64 +1,132 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import UserMessage from './UserMessage';
 import AssistantMessage from './AssistantMessage';
 import ProcessingIndicator from './ProcessingIndicator';
-import { Sparkles, BookOpen, Code, Cloud, Zap } from 'lucide-react';
+import { 
+  Sparkles, 
+  BookOpen, 
+  Code, 
+  Cloud, 
+  Zap, 
+  ArrowDown, 
+  CheckCircle2,
+  Cpu,
+  CornerDownRight
+} from 'lucide-react';
 
 export default function ChatContainer({
   messages,
   isProcessing,
   processingStep,
-  onSelectPrompt
+  onSelectPrompt,
+  onRegenerate,
+  onEditPrompt
 }) {
+  const scrollRef = useRef(null);
   const bottomRef = useRef(null);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
 
+  // Auto-scroll on new messages
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isProcessing, processingStep]);
 
-  const samplePrompts = [
+  // Handle scroll to show/hide scroll-to-bottom button
+  const handleScroll = () => {
+    if (!scrollRef.current) return;
+    const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
+    const isUp = scrollHeight - scrollTop - clientHeight > 180;
+    setShowScrollBottom(isUp);
+  };
+
+  const scrollToBottom = () => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const samplePromptCategories = [
     {
+      category: 'Research & Papers',
       icon: <BookOpen size={16} style={{ color: '#10b981' }} />,
-      title: 'Famous Transformer Papers',
-      prompt: 'find famous papers on transformers limit 2'
+      prompts: [
+        { title: 'Transformer Foundations', text: 'famous papers on transformers limit 3' },
+        { title: 'LLM Alignment Preprints', text: 'find recent papers on LLM alignment' }
+      ]
     },
     {
+      category: 'Software & Coding',
       icon: <Code size={16} style={{ color: '#818cf8' }} />,
-      title: 'Debug Python Code',
-      prompt: 'debug this Python code:\ndef add(a, b):\n    return a - b'
+      prompts: [
+        { title: 'Binary Search Function', text: 'write a python function to implement binary search' },
+        { title: 'Debug Python Bug', text: 'debug this Python code:\ndef add(a, b):\n    return a - b' }
+      ]
     },
     {
-      icon: <Cloud size={16} style={{ color: '#fbbf24' }} />,
-      title: 'Weather Forecast',
-      prompt: 'what is the weather forecast in Tokyo?'
-    },
-    {
+      category: 'Algorithms & Complexity',
       icon: <Zap size={16} style={{ color: '#ec4899' }} />,
-      title: 'Algorithm Complexity',
-      prompt: 'what is the time complexity of merge sort?'
+      prompts: [
+        { title: 'Merge Sort Big-O', text: 'what is the time and space complexity of merge sort?' },
+        { title: 'C++ Code Explanation', text: 'explain this C++ code:\n#include <iostream>\nint main() { std::cout << "Hello"; return 0; }' }
+      ]
+    },
+    {
+      category: 'Weather & Forecasts',
+      icon: <Cloud size={16} style={{ color: '#fbbf24' }} />,
+      prompts: [
+        { title: 'Tokyo Weather Forecast', text: 'what is the weather forecast in Tokyo?' },
+        { title: 'Paris Climate Report', text: 'weather in Paris today' }
+      ]
     }
   ];
 
   return (
-    <div className="chat-container">
+    <div className="chat-container" ref={scrollRef} onScroll={handleScroll}>
       {messages.length === 0 ? (
         <div className="welcome-container">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-            <Sparkles size={24} style={{ color: 'var(--accent-primary)' }} />
+          <div className="welcome-badge">
+            <Sparkles size={14} />
+            <span>A2A Agent Mesh Online</span>
           </div>
-          <h1 className="welcome-title">Agent Network Assistant</h1>
+
+          <h1 className="welcome-title">What would you like to explore?</h1>
           <p className="welcome-subtitle">
-            Connected to a dynamic network of specialist A2A AI agents (Research, Coding, Weather).
+            Ask any research, programming, or weather question. The Personal Orchestrator dynamically delegates tasks to specialist A2A agents with multi-turn memory.
           </p>
 
-          <div className="prompt-grid">
-            {samplePrompts.map((p, idx) => (
-              <div key={idx} className="prompt-card" onClick={() => onSelectPrompt(p.prompt)}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  {p.icon}
-                  <span className="prompt-card-title">{p.title}</span>
+          <div className="capabilities-banner">
+            <div className="cap-item">
+              <span className="cap-dot paper"></span>
+              <span><strong>Paper Search Agent</strong> (Port 8000)</span>
+            </div>
+            <div className="cap-item">
+              <span className="cap-dot code"></span>
+              <span><strong>Coding Specialist Agent</strong> (Port 8002)</span>
+            </div>
+            <div className="cap-item">
+              <span className="cap-dot weather"></span>
+              <span><strong>Weather Agent</strong> (Port 8004)</span>
+            </div>
+          </div>
+
+          <div className="welcome-prompt-categories">
+            {samplePromptCategories.map((cat, idx) => (
+              <div key={idx} className="prompt-category-card">
+                <div className="category-header">
+                  {cat.icon}
+                  <span className="category-title">{cat.category}</span>
                 </div>
-                <span className="prompt-card-desc">{p.prompt}</span>
+                <div className="category-prompts">
+                  {cat.prompts.map((p, pIdx) => (
+                    <button
+                      key={pIdx}
+                      className="prompt-pill-btn"
+                      onClick={() => onSelectPrompt(p.text)}
+                    >
+                      <span className="prompt-pill-title">{p.title}</span>
+                      <span className="prompt-pill-text">{p.text}</span>
+                      <CornerDownRight size={13} className="prompt-pill-arrow" />
+                    </button>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
@@ -67,9 +135,18 @@ export default function ChatContainer({
         <div className="chat-messages-inner">
           {messages.map((msg, idx) => (
             msg.sender === 'user' ? (
-              <UserMessage key={idx} text={msg.text} />
+              <UserMessage 
+                key={msg.id || idx} 
+                text={msg.text} 
+                timestamp={msg.timestamp}
+                onEditPrompt={onEditPrompt}
+              />
             ) : (
-              <AssistantMessage key={idx} message={msg} />
+              <AssistantMessage 
+                key={msg.id || idx} 
+                message={msg} 
+                onRegenerate={() => onRegenerate && onRegenerate(idx)}
+              />
             )
           ))}
 
@@ -81,6 +158,16 @@ export default function ChatContainer({
 
           <div ref={bottomRef} />
         </div>
+      )}
+
+      {showScrollBottom && (
+        <button 
+          className="btn-scroll-bottom" 
+          onClick={scrollToBottom}
+          title="Scroll to bottom"
+        >
+          <ArrowDown size={16} />
+        </button>
       )}
     </div>
   );

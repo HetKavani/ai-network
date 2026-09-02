@@ -8,16 +8,16 @@ export default function AgentBadge({ agentMetadata }) {
 
   const {
     name = 'Specialist Agent',
-    capability = 'a2a-task',
-    model = 'Gemini',
+    capability = 'general-chat',
+    model = 'Gemini 2.5 Flash',
     status = 'completed',
-    url = 'http://127.0.0.1:8000'
+    url = 'http://127.0.0.1:8001'
   } = agentMetadata;
 
   // Icon and Style mapping based on agent name / capability
-  let icon = '🧠';
-  let badgeClass = 'paper';
-  let displayName = name;
+  let icon = '⚡';
+  let badgeClass = 'orchestrator';
+  let displayName = 'Personal Orchestrator';
 
   if (name.includes('code') || capability.includes('code') || capability.includes('algorithm')) {
     icon = '💻';
@@ -27,10 +27,14 @@ export default function AgentBadge({ agentMetadata }) {
     icon = '🌤️';
     badgeClass = 'weather';
     displayName = 'Weather Specialist Agent';
-  } else if (name.includes('paper') || capability.includes('paper') || capability.includes('citation')) {
+  } else if (name.includes('paper') || capability.includes('paper') || capability.includes('citation') || capability.includes('topic-research')) {
     icon = '🧠';
     badgeClass = 'paper';
     displayName = 'Paper Search Specialist';
+  } else if (name.includes('orchestrator') || capability === 'general-chat') {
+    icon = '⚡';
+    badgeClass = 'orchestrator';
+    displayName = 'Personal Orchestrator';
   }
 
   return (
@@ -38,7 +42,7 @@ export default function AgentBadge({ agentMetadata }) {
       <div
         className={`agent-badge ${badgeClass}`}
         onClick={() => setShowPopover(!showPopover)}
-        title="Click to view A2A agent details"
+        title="Click to view agent details"
       >
         <span>{icon}</span>
         <span>{displayName}</span>
@@ -52,7 +56,7 @@ export default function AgentBadge({ agentMetadata }) {
       {showPopover && (
         <div className="agent-popover">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-            <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>A2A Specialist Metadata</span>
+            <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>Agent Architecture Metadata</span>
             <CheckCircle2 size={14} style={{ color: '#10b981' }} />
           </div>
           

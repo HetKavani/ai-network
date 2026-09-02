@@ -11,6 +11,7 @@ A2A PROTOCOL COMPLIANCE:
 import os
 import re
 import json
+import asyncio
 import logging
 from typing import Optional, List, Tuple
 
@@ -156,7 +157,7 @@ async def query_llm_for_coding_task(prompt: str, system_instruction: str) -> Opt
         # Execute synchronous Gemini call in background thread so asyncio event loop is not blocked
         def _call_gemini():
             return client.models.generate_content(
-                model="gemini-3.6-flash",
+                model="gemini-2.5-flash",
                 contents=full_prompt
             )
 

@@ -73,7 +73,7 @@ async def summarize_abstract(abstract: str, title: str) -> str:
             client = genai.Client(api_key=gemini_key)
             def _gen():
                 return client.models.generate_content(
-                    model="gemini-3.6-flash",
+                    model="gemini-2.5-flash",
                     contents=prompt,
                 )
             response = await asyncio.to_thread(_gen)
