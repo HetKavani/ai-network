@@ -14,4 +14,6 @@ class WeatherTaskResult(BaseModel):
     humidity: str = Field("55%", description="Relative humidity percentage")
     wind_speed: str = Field("12 km/h", description="Wind speed")
     forecast: str = Field(..., description="Detailed text forecast summary")
+    simulated: bool = Field(False, description="True when values are placeholder/simulated rather than live provider data")
+    data_source: str = Field("simulated", description="Origin of the weather data (e.g. 'simulated' or a provider name)")
     error: Optional[str] = Field(None, description="Error message if request failed")
