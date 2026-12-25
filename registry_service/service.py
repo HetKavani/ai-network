@@ -5,14 +5,13 @@ Service logic for fetching Agent Cards, parsing capabilities, database persisten
 import json
 import httpx
 import logging
-from datetime import datetime
 from typing import List, Optional, Dict, Any, Set
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import delete
 from sqlalchemy.orm import selectinload
 
-from registry_service.models import AgentDB, CapabilityDB
+from registry_service.models import AgentDB, CapabilityDB, utc_now
 
 logger = logging.getLogger("registry_service.service")
 
@@ -88,7 +87,7 @@ async def register_agent_by_url(agent_url: str, db: AsyncSession) -> AgentDB:
     )
     existing_agent = result.scalars().first()
 
-    now = datetime.utcnow()
+    now = utc_now()
 
     if existing_agent:
         logger.info(f"Updating existing registered agent '{name}' ({clean_url})")

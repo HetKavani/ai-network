@@ -3,13 +3,17 @@ Database models and Pydantic schemas for the Dynamic Agent Registry Service.
 """
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List, Optional, Any, Dict
 from sqlalchemy import Column, String, Text, DateTime, ForeignKey
 from sqlalchemy.orm import declarative_base, relationship
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 Base = declarative_base()
+
+def utc_now() -> datetime:
+    """Store UTC without an offset to match the existing DateTime columns."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class AgentDB(Base):
@@ -22,9 +26,9 @@ class AgentDB(Base):
     url = Column(String(512), unique=True, nullable=False, index=True)
     status = Column(String(50), nullable=False, default="HEALTHY")
     agent_card = Column(Text, nullable=False)  # Serialized JSON string of Agent Card
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-    last_seen = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=utc_now)
+    updated_at = Column(DateTime, default=utc_now, onupdate=utc_now)
+    last_seen = Column(DateTime, default=utc_now)
 
     # Relationship to capabilities
     capabilities = relationship("CapabilityDB", back_populates="agent", cascade="all, delete-orphan")
@@ -66,8 +70,7 @@ class AgentResponse(BaseModel):
     updated_at: datetime
     last_seen: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class DiscoveryResponse(BaseModel):
