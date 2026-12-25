@@ -6,6 +6,7 @@ Test intelligent routing across all query types:
 4. Weather Task
 """
 
+import os
 import sys
 import asyncio
 import httpx
@@ -13,11 +14,12 @@ import httpx
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-ORCHESTRATOR_URL = "http://127.0.0.1:8001/ask"
+PORT = os.getenv("ORCHESTRATOR_PORT", "8001")
+ORCHESTRATOR_URL = f"http://127.0.0.1:{PORT}/ask"
 
 TEST_CASES = [
-    ("GREETING / INTRODUCTION", "hello i am rudra kankotiya", "general-chat", "8001"),
-    ("GENERAL KNOWLEDGE", "why is the sky blue?", "general-chat", "8001"),
+    ("GREETING / INTRODUCTION", "hello i am rudra kankotiya", "general-chat", PORT),
+    ("GENERAL KNOWLEDGE", "why is the sky blue?", "general-chat", PORT),
     ("RESEARCH PAPERS", "find research papers on transformers limit 2", "citation-lookup", "8000"),
     ("CODING TASK", "write a python function to check if a number is prime", "code-generation", "8002"),
     ("WEATHER TASK", "what is the weather in London?", "weather-information", "8004"),

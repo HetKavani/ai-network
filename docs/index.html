@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Network • Routing lab</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1020;color:#eef1ff;font:17px/1.55 system-ui;margin:0 auto;padding:6vw 5vw;max-width:960px}
+a,small{color:#9ee8d7}h1{font-size:clamp(32px,6vw,58px);line-height:1.1;margin:.45em 0}p{color:#bec6df}
+button{background:#202942;color:white;border:1px solid #475472;border-radius:12px;font:inherit;padding:10px 16px;margin:4px 5px 4px 0;cursor:pointer}
+button[aria-pressed=true]{background:#a6f1dc;color:#122233}article{border-left:3px solid #a6f1dc;padding:5px 22px;background:#151d33;margin:24px 0}
+video{width:100%;border-radius:14px}code{overflow-wrap:anywhere;color:#a6f1dc}
+</style>
+<main>
+<small>AI NETWORK &nbsp; / &nbsp; A2A ROUTING LAB</small>
+<h1>Which agent gets the question?</h1>
+<p>Choose an example and take the specialist offline to see how health filtering works. This local simulation uses sample data and makes no agent calls.</p>
+<div id="choices"></div>
+<p><label><input type="checkbox" id="offline"> Mark this specialist unhealthy</label></p>
+<article aria-live="polite"><h2 id="query"></h2><code id="route"></code><p id="result"></p></article>
+<h2>Watch the local dashboard</h2>
+<p>The 20-second walkthrough shows a London weather request with sample data, the network map and the registry.</p>
+<video controls muted playsinline poster="network.png" src="demo.mp4" aria-label="Dashboard walkthrough"></video>
+<p><a href="https://github.com/HetKavani/ai-network">Run the full project or contribute on GitHub →</a></p>
+</main>
+<script>
+const examples=[
+ ['Weather','What is the weather in London?','weather-information','weather-specialist-agent',8004],
+ ['Research','Find research papers on transformers','paper-search','paper-search-agent',8000],
+ ['Coding','Write a Python prime checker','code-generation','coding-specialist-agent',8002]
+];
+const get=id=>document.getElementById(id);
+let selected=0;
+function render(){
+ const [,prompt,skill,name,port]=examples[selected];
+ const offline=get('offline').checked;
+ get('query').textContent=prompt;
+ get('route').textContent='Orchestrator → Registry → '+skill;
+ get('result').textContent=offline?'No healthy match. The registry excludes '+name+'.':name+' matches the capability and is healthy on port '+port+'.';
+ [...get('choices').children].forEach((button,i)=>button.setAttribute('aria-pressed',i===selected));
+}
+examples.forEach(([name],i)=>{
+ const button=document.createElement('button');
+ button.textContent=name;
+ button.onclick=()=>{selected=i;get('offline').checked=false;render()};
+ get('choices').append(button);
+});
+get('offline').onchange=render;
+render();
+</script>
+</html>
