@@ -1,5 +1,34 @@
 # A2A Agent Network — AI Chat Dashboard & Dynamic Registry
 
+
+[![CI](https://github.com/HetKavani/ai-network/actions/workflows/ci.yml/badge.svg)](https://github.com/HetKavani/ai-network/actions/workflows/ci.yml)
+[MIT license](LICENSE) · [Security](SECURITY.md) · [Roadmap and use cases](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
+
+## Try it
+
+[Open the interactive routing lab in StackBlitz](https://stackblitz.com/github/HetKavani/ai-network/tree/main/docs?startScript=start)
+or [watch the dashboard walkthrough](https://raw.githubusercontent.com/HetKavani/ai-network/main/docs/demo.mp4).
+The lab simulates healthy and offline agents entirely in the browser.
+To run it locally with Node.js, use `cd docs && npm start` and open http://127.0.0.1:3000.
+
+![Agent network in the local dashboard](docs/network.png)
+
+## Run the full network
+
+From the project root with Python 3.12 and Node.js 22 or later on Linux or macOS, run
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+(cd frontend && npm ci)
+python run_all.py
+```
+
+Open http://127.0.0.1:5173 and check for three healthy agents. Ask “What is the weather in London?” to see an example routed to the weather specialist. Weather values are sample data. Paper lookup needs network access. Model keys are optional and keyless code generation is limited. See [known limitations](ROADMAP.md).
+
+If port 8001 is busy, use `ORCHESTRATOR_PORT=8101 python run_all.py` and set the same variable for `python test_intelligent_routing.py`. For an offline check run `python -m unittest -v test_registry_offline` from the root. Use only trusted agents and inputs in this local development stack.
+
 This repository implements a complete **AI Agent Network** with a **Modern ChatGPT/Claude-style Conversational Dashboard**, a **Dynamic Agent Registry Service** (Port `8003`), and multiple self-registering specialist agents (**Paper Search Agent**, **Coding Specialist Agent**, **Weather Specialist Agent**).
 
 ---
@@ -56,7 +85,7 @@ The application features a modern conversational UI built with Vite, React, and 
 │Paper Search Agent │       │Coding Specialist  │       │Weather Specialist │
 │   (Port 8000)     │       │   Agent (8002)    │       │   Agent (8004)    │
 ├───────────────────┤       ├───────────────────┤       ├───────────────────┤
-│Semantic Scholar   │       │Sandboxed Executor │       │Weather Reports &  │
+│Semantic Scholar   │       │Code Executor      │       │Weather Reports &  │
 │arXiv XML API      │       │AST Code Analyzer  │       │Forecast Summary   │
 │Self-Registers     │       │Self-Registers     │       │Self-Registers     │
 └───────────────────┘       └───────────────────┘       └───────────────────┘
@@ -112,7 +141,7 @@ Open [`http://127.0.0.1:5173`](http://127.0.0.1:5173) in your browser.
 docker compose up --build
 ```
 Exposed ports:
-- Dashboard UI: `http://localhost:3000` or `http://localhost:5173`
+- Dashboard UI runs separately. Use the frontend instructions above with the Compose backend.
 - Orchestrator: `http://localhost:8001`
 - Registry Service: `http://localhost:8003`
 - Paper Search Agent: `http://localhost:8000`

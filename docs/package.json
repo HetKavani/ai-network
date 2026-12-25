@@ -1,0 +1,5 @@
+{
+  "name": "ai-network-routing-lab",
+  "private": true,
+  "scripts": { "start": "node server.cjs" }
+}
