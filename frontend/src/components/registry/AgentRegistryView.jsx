@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Plus, Trash2, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
 import AddAgentModal from './AddAgentModal';
 
-export default function AgentRegistryView({ agents = [], onRegisterAgent, onDeleteAgent, onRefresh }) {
+export default function AgentRegistryView({ agents = [], registryStatus, onRegisterAgent, onDeleteAgent, onRefresh }) {
   const [modalOpen, setModalOpen] = useState(false);
 
   return (
@@ -26,6 +26,13 @@ export default function AgentRegistryView({ agents = [], onRegisterAgent, onDele
         </div>
       </div>
 
+      {registryStatus === 'error' && (
+        <p role="alert">
+          Registry unavailable. {agents.length > 0 && 'Showing the last known agents. '}
+          Retrying automatically.
+        </p>
+      )}
+
       <div className="registry-table-wrapper">
         <table className="registry-table">
           <thead>
@@ -42,7 +49,8 @@ export default function AgentRegistryView({ agents = [], onRegisterAgent, onDele
             {agents.length === 0 ? (
               <tr>
                 <td colSpan={6} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
-                  No agents currently registered.
+                  {registryStatus === 'loading' ? 'Loading agents…' :
+                    registryStatus === 'error' ? 'Agent list unavailable.' : 'No agents currently registered.'}
                 </td>
               </tr>
             ) : (
