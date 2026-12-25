@@ -31,7 +31,7 @@ export default function AddAgentModal({ isOpen, onClose, onRegister }) {
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h3 style={{ fontSize: 16, fontWeight: 600 }}>Register New Specialist Agent</h3>
-          <button className="btn-icon" onClick={onClose}><X size={16} /></button>
+          <button aria-label="Close registration" className="btn-icon" onClick={onClose}><X size={16} /></button>
         </div>
 
         <p style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
@@ -40,10 +40,11 @@ export default function AddAgentModal({ isOpen, onClose, onRegister }) {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div>
-            <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
+            <label htmlFor="agent-url" style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', display: 'block', marginBottom: 4 }}>
               Agent Base URL
             </label>
             <input
+              id="agent-url"
               type="text"
               placeholder="e.g. http://127.0.0.1:8004 or http://weather-agent:8004"
               value={url}
@@ -61,7 +62,7 @@ export default function AddAgentModal({ isOpen, onClose, onRegister }) {
           </div>
 
           {error && (
-            <div style={{ fontSize: 12, color: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: '8px 10px', borderRadius: 'var(--radius-sm)' }}>
+            <div role="alert" style={{ fontSize: 12, color: '#ef4444', backgroundColor: 'rgba(239, 68, 68, 0.1)', padding: '8px 10px', borderRadius: 'var(--radius-sm)' }}>
               {error}
             </div>
           )}
