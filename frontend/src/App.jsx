@@ -17,7 +17,6 @@ import {
   createNewSession, 
   exportSessionToMarkdown 
 } from './lib/storage';
-import { MOCK_AGENTS } from './lib/mockData';
 
 export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -32,7 +31,9 @@ export default function App() {
   const [processingStep, setProcessingStep] = useState(0);
   const [prefillText, setPrefillText] = useState('');
 
-  const [agents, setAgents] = useState(MOCK_AGENTS);
+  const [agents, setAgents] = useState([]);
+  const [registryStatus, setRegistryStatus] = useState('loading');
+  const latestRefresh = React.useRef(0);
 
   // Sync sessions with localStorage
   useEffect(() => {
@@ -50,13 +51,14 @@ export default function App() {
 
   // Fetch registered agents on mount and periodically
   const loadAgents = async () => {
+    const request = ++latestRefresh.current;
     try {
       const data = await fetchRegisteredAgents();
-      if (data && data.length > 0) {
-        setAgents(data);
-      }
-    } catch (err) {
-      console.warn('Using mock agents fallback:', err);
+      if (request !== latestRefresh.current) return;
+      setAgents(data);
+      setRegistryStatus('ready');
+    } catch {
+      if (request === latestRefresh.current) setRegistryStatus('error');
     }
   };
 
@@ -366,6 +368,7 @@ export default function App() {
 
         {activeView === 'registry' && (
           <AgentRegistryView
+            registryStatus={registryStatus}
             agents={agents}
             onRegisterAgent={handleRegisterAgent}
             onDeleteAgent={handleDeleteAgent}
