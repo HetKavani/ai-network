@@ -6,10 +6,9 @@ Periodically verifies registered agent endpoints and updates health status (HEAL
 import asyncio
 import httpx
 import logging
-from datetime import datetime
 from sqlalchemy.future import select
 from registry_service.database import AsyncSessionLocal
-from registry_service.models import AgentDB
+from registry_service.models import AgentDB, utc_now
 
 logger = logging.getLogger("registry_service.health_checker")
 
@@ -42,7 +41,7 @@ async def run_health_check_cycle():
                     agent.status = new_status
 
                 if is_healthy:
-                    agent.last_seen = datetime.utcnow()
+                    agent.last_seen = utc_now()
 
             await db.commit()
         except Exception as exc:
