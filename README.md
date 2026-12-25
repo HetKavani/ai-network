@@ -1,6 +1,5 @@
 # A2A Agent Network — AI Chat Dashboard & Dynamic Registry
 
-
 [![CI](https://github.com/HetKavani/ai-network/actions/workflows/ci.yml/badge.svg)](https://github.com/HetKavani/ai-network/actions/workflows/ci.yml)
 [MIT license](LICENSE) · [Security](SECURITY.md) · [Roadmap and use cases](ROADMAP.md) · [Contribute](CONTRIBUTING.md)
 
