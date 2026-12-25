@@ -90,6 +90,7 @@ export default function ChatInput({
         <textarea
           ref={textareaRef}
           className="chat-textarea"
+          aria-label="Message"
           rows={1}
           placeholder={
             contextTurnsCount > 0 
