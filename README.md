@@ -118,3 +118,7 @@ Exposed ports:
 - Paper Search Agent: `http://localhost:8000`
 - Coding Specialist Agent: `http://localhost:8002`
 - Weather Specialist Agent: `http://localhost:8004`
+
+## Contributing
+
+See the [contributor guide](CONTRIBUTING.md) for local setup, checks and pull requests.
