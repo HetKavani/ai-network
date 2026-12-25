@@ -35,3 +35,9 @@ class RegistryTests(IsolatedAsyncioTestCase):
         await self.register("other", "coding")
         matches = await discover_agents_by_capability("weather", self.db)
         self.assertEqual(matches, [expected])
+
+    async def test_repeated_capability_returns_each_agent_once(self):
+        first = await self.register("first", "coding", "coding")
+        second = await self.register("second", "coding")
+        matches = await discover_agents_by_capability("coding", self.db)
+        self.assertCountEqual(matches, [first, second])
