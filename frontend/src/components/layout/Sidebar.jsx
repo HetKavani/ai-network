@@ -87,13 +87,14 @@ export default function Sidebar({
           <Search size={14} className="search-icon" />
           <input
             type="text"
+            aria-label="Search conversations"
             placeholder="Search conversations..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="sidebar-search-input"
           />
           {searchQuery && (
-            <button className="search-clear-btn" onClick={() => setSearchQuery('')}>
+            <button aria-label="Clear search" className="search-clear-btn" onClick={() => setSearchQuery('')}>
               <X size={12} />
             </button>
           )}
@@ -142,6 +143,7 @@ export default function Sidebar({
                       <input
                         type="text"
                         className="inline-edit-input"
+                        aria-label="Conversation title"
                         value={editTitleText}
                         onChange={(e) => setEditTitleText(e.target.value)}
                         onKeyDown={(e) => {
