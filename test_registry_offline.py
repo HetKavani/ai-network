@@ -2,10 +2,11 @@
 
 from unittest import IsolatedAsyncioTestCase
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from registry_service.models import AgentDB, Base, CapabilityDB
-from registry_service.service import discover_agents_by_capability
+from registry_service.service import deregister_agent, discover_agents_by_capability
 
 
 class RegistryTests(IsolatedAsyncioTestCase):
@@ -41,3 +42,11 @@ class RegistryTests(IsolatedAsyncioTestCase):
         second = await self.register("second", "coding")
         matches = await discover_agents_by_capability("coding", self.db)
         self.assertCountEqual(matches, [first, second])
+
+    async def test_removal_cleans_up_only_the_target_capabilities(self):
+        target = await self.register("target", "coding", "weather")
+        survivor = await self.register("survivor", "coding")
+        self.assertTrue(await deregister_agent(target.id, self.db))
+        self.assertFalse(await deregister_agent(target.id, self.db))
+        owners = await self.db.scalars(select(CapabilityDB.agent_id))
+        self.assertEqual(owners.all(), [survivor.id])
