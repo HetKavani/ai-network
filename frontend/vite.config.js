@@ -5,10 +5,11 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    host: true,
+    strictPort: true,
+    host: "127.0.0.1",
     proxy: {
       '/api/ask': {
-        target: 'http://127.0.0.1:8001',
+        target: `http://127.0.0.1:${process.env.ORCHESTRATOR_PORT || 8001}`,
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api\/ask/, '/ask')
       },

@@ -20,6 +20,8 @@ if hasattr(sys.stdout, "reconfigure"):
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 
+ORCHESTRATOR_PORT = os.environ.get("ORCHESTRATOR_PORT", "8001")
+
 SERVICES = [
     {
         "name": "Dynamic Agent Registry (Port 8003)",
@@ -42,13 +44,13 @@ SERVICES = [
         "cwd": BASE_DIR,
     },
     {
-        "name": "Personal Orchestrator (Port 8001)",
-        "cmd": [sys.executable, "-m", "uvicorn", "orchestrator.main:app", "--host", "127.0.0.1", "--port", "8001"],
+        "name": f"Personal Orchestrator (Port {ORCHESTRATOR_PORT})",
+        "cmd": [sys.executable, "-m", "uvicorn", "orchestrator.main:app", "--host", "127.0.0.1", "--port", ORCHESTRATOR_PORT],
         "cwd": BASE_DIR,
     },
     {
         "name": "Frontend UI (Port 5173)",
-        "cmd": ["npm.cmd" if os.name == "nt" else "npm", "run", "dev"],
+        "cmd": ["node", "node_modules/vite/bin/vite.js"],
         "cwd": FRONTEND_DIR,
     },
 ]
@@ -104,10 +106,10 @@ def main():
             print(f"❌ Failed to start {name}: {exc}")
 
     print("\n" + "=" * 80)
-    print(" 🎉 All services launched successfully!")
+    print(" 🎉 Service processes started. Check readiness before use.")
     print("=" * 80)
-    print("  💻 Dashboard UI       : http://localhost:5173")
-    print("  🧠 Orchestrator Agent : http://127.0.0.1:8001")
+    print("  💻 Dashboard UI       : http://127.0.0.1:5173")
+    print(f"  🧠 Orchestrator Agent : http://127.0.0.1:{ORCHESTRATOR_PORT}")
     print("  🏛️ Dynamic Registry   : http://127.0.0.1:8003")
     print("  📄 Paper Search Agent : http://127.0.0.1:8000")
     print("  💻 Coding Agent       : http://127.0.0.1:8002")

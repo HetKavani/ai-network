@@ -4,6 +4,7 @@ Provides FastAPI server endpoint (POST /ask) with Vector Memory & Semantic Conte
 intelligent routing (direct conversational reasoning vs. specialist agent delegation), and a CLI interface mode.
 """
 
+import os
 import sys
 import asyncio
 import logging
@@ -112,7 +113,7 @@ async def process_orchestration_request(
         return {
             "user_query": query,
             "parsed_intent": intent.model_dump(),
-            "selected_agent_url": "http://127.0.0.1:8001",
+            "selected_agent_url": f"http://127.0.0.1:{os.getenv('ORCHESTRATOR_PORT', '8001')}",
             "task_state": "TASK_STATE_COMPLETED",
             "state_transitions": ["TASK_STATE_WORKING", "TASK_STATE_COMPLETED"],
             "formatted_answer": formatted_answer,
@@ -204,4 +205,4 @@ if __name__ == "__main__":
         run_cli()
     else:
         import uvicorn
-        uvicorn.run("orchestrator.main:app", host="0.0.0.0", port=8001, reload=True)
+        uvicorn.run("orchestrator.main:app", host="0.0.0.0", port=int(os.getenv("ORCHESTRATOR_PORT", "8001")), reload=True)
