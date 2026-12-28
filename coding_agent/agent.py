@@ -106,9 +106,19 @@ def build_coding_agent_card(host_url: str = "http://localhost:8002") -> AgentCar
     )
 
 
+FOLLOW_UP_MARKER = "CURRENT USER FOLLOW-UP REQUEST:"
+
+
+def extract_current_request(user_prompt: str) -> str:
+    """Returns the latest user request when wrapped with conversation context."""
+    if FOLLOW_UP_MARKER in user_prompt:
+        return user_prompt.rsplit(FOLLOW_UP_MARKER, 1)[1].strip()
+    return user_prompt
+
+
 def detect_task_category(user_prompt: str) -> str:
     """Detects primary category of coding request."""
-    text = user_prompt.lower()
+    text = extract_current_request(user_prompt).lower()
     if re.search(r'\b(debug|fix|bug|broken|wrong|error|correct|issue)\b', text):
         return "code-debugging"
     elif re.search(r'\b(write|create|implement|build|code|generate|solution)\b', text):
@@ -122,19 +132,32 @@ def detect_task_category(user_prompt: str) -> str:
     return "code-generation"
 
 
-def detect_programming_language(user_prompt: str) -> str:
-    """Detects programming language from prompt or code block."""
-    text = user_prompt.lower()
-    if "c++" in text or "cpp" in text:
+def _match_programming_language(text: str) -> Optional[str]:
+    """Matches an explicit programming language mention using safe boundaries."""
+    lowered = text.lower()
+    if re.search(r'(?<!\w)c\+\+(?!\w)|\bcpp\b', lowered):
         return "cpp"
-    elif "python" in text or "py" in text:
+    if re.search(r'\bpython\b|\bpy\b', lowered):
         return "python"
-    elif "java" in text and "javascript" not in text:
+    if re.search(r'\bjava\b', lowered) and not re.search(r'\bjavascript\b', lowered):
         return "java"
-    elif "javascript" in text or "js" in text or "typescript" in text:
+    if re.search(r'\bjavascript\b|\bjs\b|\btypescript\b', lowered):
         return "javascript"
-    elif "golang" in text or "go language" in text:
+    if re.search(r'\bgolang\b|\bgo language\b', lowered):
         return "go"
+    return None
+
+
+def detect_programming_language(user_prompt: str) -> str:
+    """Detects programming language from the current request before falling back to context."""
+    current_request = extract_current_request(user_prompt)
+    detected = _match_programming_language(current_request)
+    if detected:
+        return detected
+    if current_request != user_prompt:
+        detected = _match_programming_language(user_prompt)
+        if detected:
+            return detected
     return "python"
 
 
@@ -261,16 +284,40 @@ class CodingAgentExecutor(AgentExecutor):
                     complexity=complexity_info
                 )
             else:
-                # Fallback rule analysis if LLM is unavailable
-                analysis = analyze_code_structure(user_prompt, language)
-                result_model = CodingTaskResult(
-                    task_type=task_type,
-                    language=language,
-                    analysis=f"Analysis of {language} code snippet ({analysis.get('line_count', 0)} lines). Functions found: {analysis.get('functions', [])}",
-                    solution="Code analyzed successfully.",
-                    corrected_code=user_prompt if "def " in user_prompt else None,
-                    complexity=ComplexityInfo(time="O(n)", space="O(1)")
-                )
+                # Fallback when LLM API key is unset or unavailable
+                current_request = extract_current_request(user_prompt)
+                analysis = analyze_code_structure(current_request, language)
+                if task_type == "code-generation" and "def " not in current_request:
+                    result_model = CodingTaskResult(
+                        task_type=task_type,
+                        language=language,
+                        analysis=(
+                            f"Code generation for {language} is unavailable because no LLM API key "
+                            "(GEMINI_API_KEY) is configured. Configure GEMINI_API_KEY to generate code."
+                        ),
+                        solution=(
+                            "Set GEMINI_API_KEY in your local environment and retry the request "
+                            f"to generate {language} code."
+                        ),
+                        corrected_code=None,
+                        complexity=None
+                    )
+                else:
+                    result_model = CodingTaskResult(
+                        task_type=task_type,
+                        language=language,
+                        analysis=(
+                            f"Static analysis only (GEMINI_API_KEY is not configured) for {language} "
+                            f"input ({analysis.get('line_count', 0)} lines). "
+                            f"Functions found: {analysis.get('functions', [])}"
+                        ),
+                        solution=(
+                            "Static structure analysis completed; configure GEMINI_API_KEY "
+                            "for full AI reasoning."
+                        ),
+                        corrected_code=current_request if "def " in current_request else None,
+                        complexity=ComplexityInfo(time="O(n)", space="O(1)")
+                    )
 
             # Optional: Execute Python code safely in sandbox if python code is present
             if language == "python" and result_model.corrected_code:

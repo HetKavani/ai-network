@@ -31,7 +31,8 @@ async def delegate_task_to_agent(
     agent_base_url: str, 
     parsed_intent: ParsedIntent,
     conversation_history: Optional[List[Dict[str, Any]]] = None,
-    timeout_seconds: float = 35.0
+    timeout_seconds: float = 35.0,
+    session_id: Optional[str] = None
 ) -> Tuple[str, List[str], Dict[str, Any]]:
     """
     Delegates a task to a specialist A2A agent with multi-turn conversational context.
@@ -41,6 +42,7 @@ async def delegate_task_to_agent(
         parsed_intent: ParsedIntent object containing topic, mode, limit, capability
         conversation_history: Optional previous conversation turns for context
         timeout_seconds: HTTP client timeout
+        session_id: Optional session identifier used to scope vector memory context
         
     Returns:
         Tuple of (final_task_state: str, state_transitions: List[str], artifact_data: Dict[str, Any])
@@ -73,7 +75,7 @@ async def delegate_task_to_agent(
             }
 
         # Step 3: Construct A2A SendMessageRequest
-        context = extract_context(conversation_history)
+        context = extract_context(conversation_history, session_id=session_id)
         
         # Build prompt text with topic or contextualized instructions
         if parsed_intent.mode == "coding" or "weather" in parsed_intent.capability or "code" in parsed_intent.capability or "algorithm" in parsed_intent.capability:

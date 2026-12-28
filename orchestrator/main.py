@@ -129,7 +129,8 @@ async def process_orchestration_request(
     final_state, state_transitions, artifact_data = await delegate_task_to_agent(
         agent_url, 
         intent,
-        conversation_history=history
+        conversation_history=history,
+        session_id=sid
     )
     logger.info(f"Delegation completed with state '{final_state}'. Transitions: {state_transitions}")
 
