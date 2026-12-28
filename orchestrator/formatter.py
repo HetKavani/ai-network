@@ -34,13 +34,22 @@ def _format_weather_result(user_query: str, parsed_intent: Any, data: Dict[str, 
     humidity = data.get("humidity", "N/A")
     wind = data.get("wind_speed", "N/A")
     forecast = data.get("forecast", "")
+    simulated = bool(data.get("simulated", False))
+    data_source = data.get("data_source")
+    error = data.get("error")
 
     lines = []
     lines.append(f"## 🌤️ Weather Forecast for: **{location.title()}**")
+    if simulated:
+        lines.append("\n> ⚠️ **Simulated Data**: Placeholder weather report — no live weather provider is configured.\n")
+    if error:
+        lines.append(f"\n> ⚠️ **Error**: {error}\n")
     lines.append(f"- **Temperature**: `{temp}`")
     lines.append(f"- **Condition**: `{condition}`")
     lines.append(f"- **Humidity**: `{humidity}`")
     lines.append(f"- **Wind Speed**: `{wind}`")
+    if data_source:
+        lines.append(f"- **Data Source**: `{data_source}`")
     if forecast:
         lines.append(f"\n> **Forecast Summary**: {forecast}\n")
     return "\n".join(lines)

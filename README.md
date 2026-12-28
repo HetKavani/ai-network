@@ -148,6 +148,21 @@ Exposed ports:
 - Coding Specialist Agent: `http://localhost:8002`
 - Weather Specialist Agent: `http://localhost:8004`
 
+## Data Privacy & Outbound Requests
+
+By default, all services bind to loopback (`127.0.0.1`). Some features send
+queries to external services; see [SECURITY.md](SECURITY.md) for deployment
+guidance.
+
+| Component | Leaves machine? | Destination / Env Var |
+| --- | --- | --- |
+| **Paper Search Agent** (`src/search_service.py`) | Yes | Semantic Scholar (`api.semanticscholar.org`) and arXiv (`export.arxiv.org`) |
+| **Abstract Summarizer** (`src/llm_summarizer.py`) | Only if key set | Gemini (`GEMINI_API_KEY`), OpenAI (`OPENAI_API_KEY`), or Anthropic (`ANTHROPIC_API_KEY`) |
+| **Personal Orchestrator** (`orchestrator/`) | Only if key set | Gemini (`GEMINI_API_KEY`) or OpenAI (`OPENAI_API_KEY`) for intent parsing and chat |
+| **Coding Specialist Agent** (`coding_agent/`) | Only if key set | Gemini (`GEMINI_API_KEY`); falls back to local static analysis otherwise |
+| **Weather Specialist Agent** (`weather_agent/`) | No | Returns simulated placeholder weather locally (`simulated: true`) |
+| **Dynamic Agent Registry** (`registry_service/`) | Registered URLs only | Fetches agent cards and health endpoints for registered specialists |
+
 ## Contributing
 
 See the [contributor guide](CONTRIBUTING.md) for local setup, checks and pull requests.

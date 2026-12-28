@@ -101,7 +101,12 @@ class WeatherAgentExecutor(AgentExecutor):
                 condition="Partly Cloudy",
                 humidity="48%",
                 wind_speed="14 km/h",
-                forecast=f"Clear skies expected in {location} with pleasant temperatures throughout the day."
+                forecast=(
+                    f"Simulated forecast for {location}: clear skies expected with "
+                    "pleasant temperatures throughout the day (no live weather API configured)."
+                ),
+                simulated=True,
+                data_source="simulated"
             )
 
             json_payload = result_model.model_dump_json(indent=2)
@@ -133,6 +138,8 @@ class WeatherAgentExecutor(AgentExecutor):
                 temperature="N/A",
                 condition="Error",
                 forecast="Failed to retrieve weather information.",
+                simulated=False,
+                data_source="error",
                 error=str(exc)
             )
             artifact = Artifact(
